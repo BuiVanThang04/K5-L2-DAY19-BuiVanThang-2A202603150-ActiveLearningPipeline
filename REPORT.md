@@ -2,11 +2,11 @@
 
 Giữ các đề mục và điền nội dung vào từng chỗ trống. Nếu chưa có dữ liệu, điền `N/A` và lý do. Giữ thông tin cá nhân ngoài báo cáo.
 
-Tiến độ hiện tại dừng ở checkpoint thứ ba, trước baseline và train, theo yêu cầu của người học. Nhãn test và vòng 0 được trợ lý AI tạo bằng quan sát ảnh, kiểm trên ảnh có box rồi import bằng công cụ của kit. Người học chưa rà độc lập các nhãn này. Repo public hiện tại được giữ theo lựa chọn của người học, dù hướng dẫn bài mặc định yêu cầu repo private.
+Đã đo baseline và train vòng 0 trên Colab. Người học đã duyệt cả 15 ảnh model chọn cho vòng 1. Khi nhập XML, trợ lý AI bỏ một box `car` ôm rơ-moóc lưới ở giữa ảnh `d19_029.jpg` theo quy ước gán nhãn. Bộ train vòng 1 có tổng cộng 35 ảnh. Nhãn test và vòng 0 được trợ lý AI tạo bằng quan sát ảnh, kiểm trên ảnh có box rồi import bằng công cụ của kit. Người học chưa rà độc lập các nhãn này. Repo public hiện tại được giữ theo lựa chọn của người học, dù hướng dẫn bài mặc định yêu cầu repo private.
 
 ## 1. Dữ liệu
 
-- **Weight khởi tạo** N/A. Chưa chạy baseline hoặc train.
+- **Weight khởi tạo** `yolo26n.pt` cho baseline và vòng 0.
 - **Số ảnh test và số box theo từng lớp** Đã duyệt 30/30 ảnh, gồm 101 box, với 83 `car`, 7 `truck` và 11 `pedestrian`. Bốn ảnh không có vật đạt tiêu chí là `d19_035.jpg`, `d19_068.jpg`, `d19_139.jpg` và `d19_267.jpg`. Test được chốt bằng `labels/test.xml` và `labels/test.sha256`, rồi commit trước mọi kết quả model.
 - **Cách tôi chọn 20 ảnh vòng 0 và lý do** Dùng `python tools/al.py init --seed 42` và giữ nguyên danh sách gợi ý. Thuật toán lấy luân phiên từ các đoạn ghi, tạo phân bố R01, R02, R03, R07, R08 và R09 mỗi đoạn 3 ảnh, R10 có 2 ảnh. Các ảnh cùng đoạn cách nhau ít nhất 3 giây. Cách chọn này giúp tập đầu bao phủ nhiều đoạn đường, điều kiện nắng, bóng râm, ngược sáng và cảnh giao lộ. Đã duyệt 20/20 ảnh, gồm 34 `car`, 4 `truck` và 4 `pedestrian`. Có 5 ảnh không có vật đạt tiêu chí, gồm `d19_039.jpg`, `d19_116.jpg`, `d19_155.jpg`, `d19_195.jpg` và `d19_278.jpg`.
 - **Quy ước tôi tự thêm khi gán nhãn** Áp dụng hướng dẫn gốc, với box XYXY theo pixel trên ảnh 480 × 300, chiều cao tối thiểu 16 px và box chỉ ôm phần nhìn thấy. Các quyết định cho ca khó được ghi dưới đây để đối chiếu.
@@ -17,11 +17,14 @@ Tiến độ hiện tại dừng ở checkpoint thứ ba, trước baseline và 
 
 ## 2. Kết quả từng phase
 
-Dán bảng từ `results/summary.md` sau khi chạy `python3 tools/al.py summary`.
+Bảng dưới đây lấy từ `results/summary.md`. Cả hai lượt đều được đánh giá trên cùng 30 ảnh test đã chốt.
 
 **AP50** đo chất lượng phát hiện của từng lớp ở ngưỡng [IoU](docs/GUIDELINE.md#2-cách-vẽ-box) 0,50. **mAP50** là trung bình AP50 của các lớp có nhãn trong bộ test. Dấu `–` nghĩa là chỉ số chưa xác định, chẳng hạn AP50 của một lớp không có nhãn test.
 
-…
+| Model | Ảnh train | mAP50 | Precision | Recall | F1 | AP50 car | AP50 truck | AP50 pedestrian |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseline | 0 | 0.667 | 0.796 | 0.772 | 0.784 | 0.867 | 0.364 | 0.769 |
+| round0 | 20 | 0.740 | 0.886 | 0.772 | 0.825 | 0.887 | 0.683 | 0.651 |
 
 ## 3. Từng vòng active learning
 
@@ -29,7 +32,7 @@ Dùng số ảnh trong `selections/roundN.txt` làm mẫu số. Lấy số box t
 
 | Vòng | Số ảnh đã duyệt / số ảnh được chọn | Số box giữ / chỉnh / đổi lớp / thêm / xóa | ID ảnh bất định tiêu biểu và vì sao model phân vân |
 |---|---:|---|---|
-| round1 | … | … | … |
+| round1 | 15 / 15 | 63 giữ, 1 chỉnh, 0 đổi lớp, 7 thêm, 1 xóa | `d19_124.jpg` có điểm bất định cao nhất (0,9111). Model trả về 4 dự đoán ở ngưỡng 0,05. Độ tin cậy của ba dự đoán bất định nhất đều gần 0,5. |
 | round2 | … | … | … |
 
 Nếu đã hoàn thành vòng 3, thêm một dòng vào bảng.
